@@ -1,0 +1,216 @@
+{
+ "id": "1796026757619",
+ "alias": "Badlicht an bei Belegung",
+ "description": "Licht an bei Belegung (nur unter Lux-Schwelle input_number.lux_schwelle_bad oder wenn Licht schon an). Nach 5 min ohne Bewegung fragt Alexa im Raum, ob noch jemand da ist. Kommt innerhalb von 2 min weder Bewegung noch eine Sprachantwort an das Echo (z.B. 'Alexa, ich bin noch da'), geht das Licht aus. Bewegung bis 2 min nach dem Ausschalten schaltet das Licht ohne Lux-Prüfung wieder ein.",
+ "triggers": [
+  {
+   "trigger": "state",
+   "entity_id": "binary_sensor.bad_bewegungsmelder_belegung",
+   "from": "off",
+   "to": "on"
+  }
+ ],
+ "conditions": [
+  {
+   "condition": "or",
+   "conditions": [
+    {
+     "condition": "numeric_state",
+     "entity_id": "sensor.bad_bewegungsmelder_beleuchtungsstarke",
+     "below": "input_number.lux_schwelle_bad"
+    },
+    {
+     "condition": "state",
+     "entity_id": [
+      "light.bad_badlicht"
+     ],
+     "state": "on",
+     "match": "any"
+    }
+   ]
+  }
+ ],
+ "actions": [
+  {
+   "variables": {
+    "lights": [
+     "light.bad_badlicht"
+    ],
+    "sensor": "binary_sensor.bad_bewegungsmelder_belegung",
+    "echo": "media_player.bad_echo_dot",
+    "raum": "im Bad"
+   }
+  },
+  {
+   "action": "light.turn_on",
+   "target": {
+    "entity_id": [
+     "light.bad_badlicht"
+    ]
+   }
+  },
+  {
+   "repeat": {
+    "while": [
+     {
+      "condition": "template",
+      "value_template": "{{ true }}"
+     }
+    ],
+    "sequence": [
+     {
+      "wait_template": "{{ not is_state(sensor,'on') }}"
+     },
+     {
+      "wait_for_trigger": [
+       {
+        "trigger": "state",
+        "entity_id": "binary_sensor.bad_bewegungsmelder_belegung",
+        "to": "on"
+       }
+      ],
+      "timeout": {
+       "minutes": 5
+      },
+      "continue_on_timeout": true
+     },
+     {
+      "if": [
+       {
+        "condition": "template",
+        "value_template": "{{ wait.trigger is none }}"
+       }
+      ],
+      "then": [
+       {
+        "variables": {
+         "ts0": "{{ state_attr(echo,'last_called_timestamp') }}"
+        }
+       },
+       {
+        "action": "notify.alexa_media_bad_echo_dot",
+        "data": {
+         "message": "Ist noch jemand im Bad? Sonst geht das Licht in zwei Minuten aus. Beweg dich kurz oder sag: Alexa, ich bin noch da.",
+         "data": {
+          "type": "announce"
+         }
+        },
+        "continue_on_error": true
+       },
+       {
+        "action": "logbook.log",
+        "data": {
+         "name": "Badlicht an bei Belegung",
+         "message": "Rückfrage per Alexa gestellt",
+         "entity_id": "light.bad_badlicht"
+        },
+        "continue_on_error": true
+       },
+       {
+        "repeat": {
+         "sequence": [
+          {
+           "action": "alexa_media.update_last_called",
+           "continue_on_error": true
+          },
+          {
+           "wait_for_trigger": [
+            {
+             "trigger": "state",
+             "entity_id": "binary_sensor.bad_bewegungsmelder_belegung",
+             "to": "on"
+            },
+            {
+             "trigger": "state",
+             "entity_id": "media_player.bad_echo_dot",
+             "attribute": "last_called_timestamp"
+            }
+           ],
+           "timeout": {
+            "seconds": 15
+           },
+           "continue_on_timeout": true
+          }
+         ],
+         "until": [
+          {
+           "condition": "template",
+           "value_template": "{{ is_state(sensor,'on') or state_attr(echo,'last_called_timestamp') != ts0 or repeat.index >= 8 }}"
+          }
+         ]
+        }
+       },
+       {
+        "if": [
+         {
+          "condition": "template",
+          "value_template": "{{ is_state(sensor,'on') or state_attr(echo,'last_called_timestamp') != ts0 }}"
+         }
+        ],
+        "then": [
+         {
+          "action": "logbook.log",
+          "data": {
+           "name": "Badlicht an bei Belegung",
+           "message": "Antwort erhalten – Licht bleibt an",
+           "entity_id": "light.bad_badlicht"
+          },
+          "continue_on_error": true
+         }
+        ],
+        "else": [
+         {
+          "action": "light.turn_off",
+          "target": {
+           "entity_id": [
+            "light.bad_badlicht"
+           ]
+          }
+         },
+         {
+          "wait_for_trigger": [
+           {
+            "trigger": "state",
+            "entity_id": "binary_sensor.bad_bewegungsmelder_belegung",
+            "to": "on"
+           }
+          ],
+          "timeout": {
+           "minutes": 2
+          },
+          "continue_on_timeout": true
+         },
+         {
+          "if": [
+           {
+            "condition": "template",
+            "value_template": "{{ wait.trigger is none }}"
+           }
+          ],
+          "then": [
+           {
+            "stop": "Raum leer – Licht aus"
+           }
+          ],
+          "else": [
+           {
+            "action": "light.turn_on",
+            "target": {
+             "entity_id": [
+              "light.bad_badlicht"
+             ]
+            }
+           }
+          ]
+         }
+        ]
+       }
+      ]
+     }
+    ]
+   }
+  }
+ ],
+ "mode": "single",
+ "max_exceeded": "silent"
+}
