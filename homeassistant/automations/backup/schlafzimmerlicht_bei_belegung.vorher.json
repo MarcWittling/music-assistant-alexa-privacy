@@ -1,0 +1,178 @@
+{
+ "id": "1796030957385",
+ "alias": "Schlafzimmerlicht bei Belegung",
+ "description": "Bei Bewegung und Dunkelheit (unter „Lux-Schwelle Schlafzimmer“): tagsüber Nachttischlampen links/rechts + Stehlampe an, nachts (22–7 Uhr) nur Nachttischlampe rechts auf 5 % warmweiß. Aus nach 10 Min. (tags) bzw. 2 Min. (nachts) ohne Bewegung. Von Hand eingeschaltetes Licht wird nicht verändert und nicht ausgeschaltet.",
+ "triggers": [
+  {
+   "trigger": "state",
+   "entity_id": "binary_sensor.schlafzimmer_bewegungsmelder_belegung",
+   "from": "off",
+   "to": "on",
+   "id": "bewegung"
+  },
+  {
+   "trigger": "template",
+   "value_template": "{{ is_state('light.schlafzimmer_nachttischlampe','off') and is_state('light.schlafzimmer_nachttischlampe_2','off') and is_state('light.schlafzimmer_stehlampe_schlafzimmer','off') }}",
+   "id": "alle_aus"
+  }
+ ],
+ "conditions": [],
+ "actions": [
+  {
+   "if": [
+    {
+     "condition": "trigger",
+     "id": "alle_aus"
+    }
+   ],
+   "then": [
+    {
+     "action": "input_boolean.turn_off",
+     "target": {
+      "entity_id": "input_boolean.schlafzimmer_licht_automatisch"
+     }
+    },
+    {
+     "stop": "Alle Lampen aus"
+    }
+   ]
+  },
+  {
+   "choose": [
+    {
+     "conditions": [
+      {
+       "condition": "state",
+       "entity_id": [
+        "light.schlafzimmer_nachttischlampe",
+        "light.schlafzimmer_nachttischlampe_2",
+        "light.schlafzimmer_stehlampe_schlafzimmer"
+       ],
+       "state": "off"
+      }
+     ],
+     "sequence": [
+      {
+       "condition": "numeric_state",
+       "entity_id": "sensor.schlafzimmer_bewegungsmelder_beleuchtungsstarke",
+       "below": "input_number.lux_schwelle_schlafzimmer"
+      },
+      {
+       "if": [
+        {
+         "condition": "time",
+         "after": "22:00:00",
+         "before": "07:00:00"
+        }
+       ],
+       "then": [
+        {
+         "action": "light.turn_on",
+         "target": {
+          "entity_id": "light.schlafzimmer_nachttischlampe"
+         },
+         "data": {
+          "brightness_pct": 5,
+          "color_temp_kelvin": 2200
+         }
+        }
+       ],
+       "else": [
+        {
+         "action": "light.turn_on",
+         "target": {
+          "entity_id": "light.schlafzimmer_nachttischlampe"
+         },
+         "data": {
+          "brightness_pct": 100,
+          "color_temp_kelvin": 2700
+         }
+        },
+        {
+         "action": "light.turn_on",
+         "target": {
+          "entity_id": [
+           "light.schlafzimmer_nachttischlampe_2",
+           "light.schlafzimmer_stehlampe_schlafzimmer"
+          ]
+         }
+        }
+       ]
+      },
+      {
+       "action": "input_boolean.turn_on",
+       "target": {
+        "entity_id": "input_boolean.schlafzimmer_licht_automatisch"
+       }
+      }
+     ]
+    },
+    {
+     "conditions": [
+      {
+       "condition": "state",
+       "entity_id": "input_boolean.schlafzimmer_licht_automatisch",
+       "state": "off"
+      }
+     ],
+     "sequence": [
+      {
+       "stop": "Licht wurde von Hand eingeschaltet"
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "wait_for_trigger": [
+    {
+     "trigger": "state",
+     "entity_id": "binary_sensor.schlafzimmer_bewegungsmelder_belegung",
+     "from": "on",
+     "to": "off"
+    }
+   ]
+  },
+  {
+   "if": [
+    {
+     "condition": "time",
+     "after": "22:00:00",
+     "before": "07:00:00"
+    }
+   ],
+   "then": [
+    {
+     "delay": {
+      "minutes": 2
+     }
+    }
+   ],
+   "else": [
+    {
+     "delay": {
+      "minutes": 10
+     }
+    }
+   ]
+  },
+  {
+   "action": "light.turn_off",
+   "target": {
+    "entity_id": [
+     "light.schlafzimmer_nachttischlampe",
+     "light.schlafzimmer_nachttischlampe_2",
+     "light.schlafzimmer_stehlampe_schlafzimmer"
+    ]
+   }
+  },
+  {
+   "action": "input_boolean.turn_off",
+   "target": {
+    "entity_id": "input_boolean.schlafzimmer_licht_automatisch"
+   }
+  }
+ ],
+ "mode": "restart",
+ "max_exceeded": "silent"
+}

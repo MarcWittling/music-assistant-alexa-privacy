@@ -1,0 +1,61 @@
+{
+ "id": "1790401487763",
+ "alias": "WC-Licht",
+ "description": "WC-Licht beim Betreten der Toilette anschalten Schaltet nur ein, wenn die Helligkeit unter der Lux-Schwelle liegt (Helfer input_number.lux_schwelle_wc) oder das Licht bereits an ist. Aus nach 600 s ohne Bewegung. Wartet robust auf Ende der Belegung (auch wenn der Melder kurz 'nicht verfügbar' ist).",
+ "triggers": [
+  {
+   "trigger": "state",
+   "entity_id": "binary_sensor.wc_bewegungsmelder_belegung",
+   "from": "off",
+   "to": "on"
+  }
+ ],
+ "conditions": [
+  {
+   "condition": "or",
+   "conditions": [
+    {
+     "condition": "numeric_state",
+     "entity_id": "sensor.wc_bewegungsmelder_beleuchtungsstarke",
+     "below": "input_number.lux_schwelle_wc"
+    },
+    {
+     "condition": "state",
+     "entity_id": [
+      "light.wc_wc_licht"
+     ],
+     "state": "on",
+     "match": "any"
+    }
+   ]
+  }
+ ],
+ "actions": [
+  {
+   "action": "light.turn_on",
+   "target": {
+    "entity_id": [
+     "light.wc_wc_licht"
+    ]
+   }
+  },
+  {
+   "wait_template": "{{ not is_state('binary_sensor.wc_bewegungsmelder_belegung','on') }}"
+  },
+  {
+   "delay": {
+    "seconds": 600
+   }
+  },
+  {
+   "action": "light.turn_off",
+   "target": {
+    "entity_id": [
+     "light.wc_wc_licht"
+    ]
+   }
+  }
+ ],
+ "mode": "restart",
+ "max_exceeded": "silent"
+}

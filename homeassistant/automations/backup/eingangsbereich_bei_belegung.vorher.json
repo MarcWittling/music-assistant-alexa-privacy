@@ -1,0 +1,68 @@
+{
+ "id": "1792352386981",
+ "alias": "Eingangsbereich an bei Belegung",
+ "description": "Schaltet nur ein, wenn die Helligkeit unter der Lux-Schwelle liegt (Helfer input_number.lux_schwelle_flur) oder das Licht bereits an ist. Aus nach 60 s ohne Bewegung.",
+ "triggers": [
+  {
+   "trigger": "state",
+   "entity_id": "binary_sensor.flur_eingang_bewegungsmelder_belegung",
+   "from": "off",
+   "to": "on"
+  }
+ ],
+ "conditions": [
+  {
+   "condition": "or",
+   "conditions": [
+    {
+     "condition": "numeric_state",
+     "entity_id": "sensor.flur_eingang_bewegungsmelder_beleuchtungsstarke",
+     "below": "input_number.lux_schwelle_flur"
+    },
+    {
+     "condition": "state",
+     "entity_id": [
+      "light.flur_flurlicht_eingang"
+     ],
+     "state": "on",
+     "match": "any"
+    }
+   ]
+  }
+ ],
+ "actions": [
+  {
+   "action": "light.turn_on",
+   "target": {
+    "entity_id": [
+     "light.flur_flurlicht_eingang"
+    ]
+   }
+  },
+  {
+   "wait_for_trigger": [
+    {
+     "trigger": "state",
+     "entity_id": "binary_sensor.flur_eingang_bewegungsmelder_belegung",
+     "from": "on",
+     "to": "off"
+    }
+   ]
+  },
+  {
+   "delay": {
+    "seconds": 60
+   }
+  },
+  {
+   "action": "light.turn_off",
+   "target": {
+    "entity_id": [
+     "light.flur_flurlicht_eingang"
+    ]
+   }
+  }
+ ],
+ "mode": "restart",
+ "max_exceeded": "silent"
+}

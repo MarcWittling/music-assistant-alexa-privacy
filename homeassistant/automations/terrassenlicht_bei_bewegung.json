@@ -1,0 +1,45 @@
+{
+ "id": "1794791082538",
+ "alias": "Terrassenlicht bei Bewegung und Dunkelheit",
+ "description": "Schaltet das Terrassenlicht bei Bewegung unter 20 Lux ein und 3 Minuten nach Ende der Bewegung aus. Wartet robust auf Ende der Belegung (auch wenn der Melder kurz 'nicht verfügbar' ist).",
+ "triggers": [
+  {
+   "trigger": "state",
+   "entity_id": "binary_sensor.terrasse_bewegungsmelder_belegung",
+   "to": "on"
+  }
+ ],
+ "conditions": [
+  {
+   "condition": "numeric_state",
+   "entity_id": "sensor.terrasse_bewegungsmelder_beleuchtungsstarke",
+   "below": 20
+  }
+ ],
+ "actions": [
+  {
+   "action": "light.turn_on",
+   "target": {
+    "entity_id": "light.terrasse_terrassenlicht"
+   }
+  },
+  {
+   "wait_template": "{{ not is_state('binary_sensor.terrasse_bewegungsmelder_belegung','on') }}"
+  },
+  {
+   "delay": "00:03:00"
+  },
+  {
+   "condition": "state",
+   "entity_id": "binary_sensor.terrasse_bewegungsmelder_belegung",
+   "state": "off"
+  },
+  {
+   "action": "light.turn_off",
+   "target": {
+    "entity_id": "light.terrasse_terrassenlicht"
+   }
+  }
+ ],
+ "mode": "restart"
+}
