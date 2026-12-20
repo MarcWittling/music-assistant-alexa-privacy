@@ -1,7 +1,7 @@
 {
  "id": "1796026757619",
  "alias": "Badlicht an bei Belegung",
- "description": "Licht an bei Belegung (nur unter Lux-Schwelle input_number.lux_schwelle_bad oder wenn Licht schon an). Nach 5 min ohne Bewegung fragt Alexa im Raum, ob noch jemand da ist. Nachts (23–7 Uhr) ohne Ansage, die 2 min Wartezeit gelten trotzdem. Kommt innerhalb von 2 min weder Bewegung noch eine Sprachantwort an das Echo (z.B. 'Alexa, ich bin noch da'), geht das Licht aus. Bewegung bis 2 min nach dem Ausschalten schaltet das Licht ohne Lux-Prüfung wieder ein.",
+ "description": "Licht an bei Belegung (nur unter Lux-Schwelle input_number.lux_schwelle_bad oder wenn Licht schon an). Nach 5 min ohne Bewegung fragt Alexa im Raum, ob noch jemand da ist (nachts 23–7 Uhr ohne Ansage). Antwort innerhalb von 2 min: Bewegung, 'Alexa, ich bin noch da' (Alexa-Routine -> Szene/Skript 'Ich bin noch da') oder ein anderer Sprachbefehl am Echo im Raum. Sonst Licht aus. Bewegung bis 2 min nach dem Ausschalten schaltet ohne Lux-Prüfung wieder ein. Wurde das Licht von Hand ausgeschaltet, gibt es keine Rückfrage.",
  "triggers": [
   {
    "trigger": "state",
@@ -83,8 +83,32 @@
       ],
       "then": [
        {
+        "if": [
+         {
+          "condition": "template",
+          "value_template": "{{ lights | select('is_state','on') | list | count == 0 }}"
+         }
+        ],
+        "then": [
+         {
+          "action": "logbook.log",
+          "data": {
+           "name": "Badlicht an bei Belegung",
+           "message": "Licht wurde von Hand ausgeschaltet – keine Rückfrage",
+           "entity_id": "light.bad_badlicht"
+          },
+          "continue_on_error": true
+         },
+         {
+          "stop": "Licht von Hand aus"
+         }
+        ]
+       },
+       {
         "variables": {
-         "ts0": "{{ state_attr(echo,'last_called_timestamp') }}"
+         "ts0": "{{ state_attr(echo,'last_called_timestamp') }}",
+         "antwort": "",
+         "t0": "{{ now().timestamp() }}"
         }
        },
        {
@@ -140,24 +164,76 @@
             {
              "trigger": "state",
              "entity_id": "binary_sensor.bad_bewegungsmelder_belegung",
-             "to": "on"
+             "to": "on",
+             "id": "Bewegung"
+            },
+            {
+             "trigger": "event",
+             "event_type": "anwesenheit_bestaetigt",
+             "id": "Alexa 'Ich bin noch da'"
             },
             {
              "trigger": "state",
              "entity_id": "media_player.bad_echo_dot",
-             "attribute": "last_called_timestamp"
+             "attribute": "last_called_timestamp",
+             "id": "Sprachbefehl am Echo"
             }
            ],
            "timeout": {
             "seconds": 15
            },
            "continue_on_timeout": true
+          },
+          {
+           "if": [
+            {
+             "condition": "template",
+             "value_template": "{{ wait.trigger is not none }}"
+            }
+           ],
+           "then": [
+            {
+             "variables": {
+              "antwort": "{{ wait.trigger.id }}"
+             }
+            }
+           ]
+          },
+          {
+           "if": [
+            {
+             "condition": "template",
+             "value_template": "{{ antwort == '' and is_state(sensor,'on') }}"
+            }
+           ],
+           "then": [
+            {
+             "variables": {
+              "antwort": "Bewegung"
+             }
+            }
+           ]
+          },
+          {
+           "if": [
+            {
+             "condition": "template",
+             "value_template": "{{ antwort == '' and state_attr(echo,'last_called_timestamp') != ts0 }}"
+            }
+           ],
+           "then": [
+            {
+             "variables": {
+              "antwort": "Sprachbefehl am Echo"
+             }
+            }
+           ]
           }
          ],
          "until": [
           {
            "condition": "template",
-           "value_template": "{{ is_state(sensor,'on') or state_attr(echo,'last_called_timestamp') != ts0 or repeat.index >= 8 }}"
+           "value_template": "{{ antwort != '' or now().timestamp() - t0 >= 120 or (lights | select('is_state','on') | list | count == 0) }}"
           }
          ]
         }
@@ -166,7 +242,7 @@
         "if": [
          {
           "condition": "template",
-          "value_template": "{{ is_state(sensor,'on') or state_attr(echo,'last_called_timestamp') != ts0 }}"
+          "value_template": "{{ antwort != '' }}"
          }
         ],
         "then": [
@@ -174,13 +250,44 @@
           "action": "logbook.log",
           "data": {
            "name": "Badlicht an bei Belegung",
-           "message": "Antwort erhalten – Licht bleibt an",
+           "message": "Antwort erhalten ({{ antwort }}) – Licht bleibt an",
            "entity_id": "light.bad_badlicht"
           },
           "continue_on_error": true
          }
         ],
         "else": [
+         {
+          "if": [
+           {
+            "condition": "template",
+            "value_template": "{{ lights | select('is_state','on') | list | count == 0 }}"
+           }
+          ],
+          "then": [
+           {
+            "action": "logbook.log",
+            "data": {
+             "name": "Badlicht an bei Belegung",
+             "message": "Licht wurde von Hand ausgeschaltet",
+             "entity_id": "light.bad_badlicht"
+            },
+            "continue_on_error": true
+           },
+           {
+            "stop": "Licht von Hand aus"
+           }
+          ]
+         },
+         {
+          "action": "logbook.log",
+          "data": {
+           "name": "Badlicht an bei Belegung",
+           "message": "Keine Antwort – Licht aus",
+           "entity_id": "light.bad_badlicht"
+          },
+          "continue_on_error": true
+         },
          {
           "action": "light.turn_off",
           "target": {
