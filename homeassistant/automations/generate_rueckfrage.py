@@ -44,7 +44,7 @@ def build(aid,alias,raum,lights,sensor,lux,luxh,echo,notify,frage_min):
           {"if":[{"condition":"template","value_template":"{{ antwort != '' }}"}],
            "then":[log("Antwort erhalten ({{ antwort }}) – Licht bleibt an"),
                    {"if":[{"condition":"template","value_template":"{{ antwort == \"Alexa 'Ich bin noch da'\" }}"}],
-                    "then":[{"action":notify,"data":{"message":"Okay, das Licht bleibt an.","data":{"type":"tts"}},"continue_on_error":True}]}],
+                    "then":[{"delay":{"seconds":3}},{"action":notify,"data":{"message":"Okay, das Licht bleibt an.","data":{"type":"tts"}},"continue_on_error":True}]}],
            "else":[
              {"if":[alle_aus],"then":[log("Licht wurde von Hand ausgeschaltet"),{"stop":"Licht von Hand aus"}]},
              log("Keine Antwort – Licht aus"),

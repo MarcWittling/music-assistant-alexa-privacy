@@ -276,6 +276,11 @@
           ],
           "then": [
            {
+            "delay": {
+             "seconds": 3
+            }
+           },
+           {
             "action": "notify.alexa_media_kuche_echo_dot",
             "data": {
              "message": "Okay, das Licht bleibt an.",
