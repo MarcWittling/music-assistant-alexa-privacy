@@ -254,6 +254,26 @@
            "entity_id": "light.bad_badlicht"
           },
           "continue_on_error": true
+         },
+         {
+          "if": [
+           {
+            "condition": "template",
+            "value_template": "{{ antwort == \"Alexa 'Ich bin noch da'\" }}"
+           }
+          ],
+          "then": [
+           {
+            "action": "notify.alexa_media_bad_echo_dot",
+            "data": {
+             "message": "Okay, das Licht bleibt an.",
+             "data": {
+              "type": "tts"
+             }
+            },
+            "continue_on_error": true
+           }
+          ]
          }
         ],
         "else": [
