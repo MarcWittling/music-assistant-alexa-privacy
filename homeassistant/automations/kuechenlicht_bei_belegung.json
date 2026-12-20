@@ -165,90 +165,66 @@
         ]
        },
        {
-        "repeat": {
-         "sequence": [
-          {
-           "action": "alexa_media.update_last_called",
-           "continue_on_error": true
-          },
-          {
-           "wait_for_trigger": [
-            {
-             "trigger": "state",
-             "entity_id": "binary_sensor.kuche_bewegungsmelder_belegung",
-             "to": "on",
-             "id": "Bewegung"
-            },
-            {
-             "trigger": "event",
-             "event_type": "anwesenheit_bestaetigt",
-             "id": "Alexa 'Ich bin noch da'"
-            },
-            {
-             "trigger": "state",
-             "entity_id": "media_player.kuche_echo_dot",
-             "attribute": "last_called_timestamp",
-             "id": "Sprachbefehl am Echo"
-            }
-           ],
-           "timeout": {
-            "seconds": 15
-           },
-           "continue_on_timeout": true
-          },
-          {
-           "if": [
-            {
-             "condition": "template",
-             "value_template": "{{ wait.trigger is not none }}"
-            }
-           ],
-           "then": [
-            {
-             "variables": {
-              "antwort": "{{ wait.trigger.id }}"
-             }
-            }
-           ]
-          },
-          {
-           "if": [
-            {
-             "condition": "template",
-             "value_template": "{{ antwort == '' and is_state(sensor,'on') }}"
-            }
-           ],
-           "then": [
-            {
-             "variables": {
-              "antwort": "Bewegung"
-             }
-            }
-           ]
-          },
-          {
-           "if": [
-            {
-             "condition": "template",
-             "value_template": "{{ antwort == '' and state_attr(echo,'last_called_timestamp') != ts0 }}"
-            }
-           ],
-           "then": [
-            {
-             "variables": {
-              "antwort": "Sprachbefehl am Echo"
-             }
-            }
-           ]
+        "action": "script.turn_on",
+        "target": {
+         "entity_id": "script.alexa_last_called_abfragen"
+        },
+        "continue_on_error": true
+       },
+       {
+        "wait_for_trigger": [
+         {
+          "trigger": "state",
+          "entity_id": "binary_sensor.kuche_bewegungsmelder_belegung",
+          "to": "on",
+          "id": "Bewegung"
+         },
+         {
+          "trigger": "event",
+          "event_type": "anwesenheit_bestaetigt",
+          "id": "Alexa 'Ich bin noch da'"
+         },
+         {
+          "trigger": "state",
+          "entity_id": "media_player.kuche_echo_dot",
+          "attribute": "last_called_timestamp",
+          "id": "Sprachbefehl am Echo"
+         }
+        ],
+        "timeout": {
+         "seconds": 120
+        },
+        "continue_on_timeout": true
+       },
+       {
+        "if": [
+         {
+          "condition": "template",
+          "value_template": "{{ wait.trigger is not none }}"
+         }
+        ],
+        "then": [
+         {
+          "variables": {
+           "antwort": "{{ wait.trigger.id }}"
           }
-         ],
-         "until": [
-          {
-           "condition": "template",
-           "value_template": "{{ antwort != '' or now().timestamp() - t0 >= 120 or (lights | select('is_state','on') | list | count == 0) }}"
+         }
+        ]
+       },
+       {
+        "if": [
+         {
+          "condition": "template",
+          "value_template": "{{ antwort == '' and state_attr(echo,'last_called_timestamp') != ts0 }}"
+         }
+        ],
+        "then": [
+         {
+          "variables": {
+           "antwort": "Sprachbefehl am Echo"
           }
-         ]
-        }
+         }
+        ]
        },
        {
         "if": [
